@@ -8,6 +8,40 @@ React + Vite + Tailwind + Supabase. Se publica gratis en Cloudflare Pages.
 > Correo administrador ya configurado en `supabase/schema.sql`: **p.rozas.omar@gmail.com**.
 > Crea el usuario en Supabase con ese mismo correo o cambia el correo en las 5 políticas del archivo antes de ejecutarlo.
 
+## Datos del proyecto (estado actual)
+
+| Dato | Valor |
+| --- | --- |
+| Web publicada | https://portafolio-9q9.pages.dev/ |
+| Panel de administración | https://portafolio-9q9.pages.dev/admin |
+| Repositorio GitHub | https://github.com/prozaso/portafolio (público, rama `main`) |
+| Proyecto Cloudflare Pages | `portafolio` |
+| Build command (Cloudflare) | `npm run build` |
+| Output directory (Cloudflare) | `dist` |
+| Variables en Cloudflare Pages | `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` (publishable key) |
+| Proyecto Supabase | Raiz Solar (organización Skois Org) |
+| Project ref / URL | `mnfkxqjgwfdpsuiuruut` · https://mnfkxqjgwfdpsuiuruut.supabase.co |
+| Correo administrador | p.rozas.omar@gmail.com |
+| Tabla | `public.projects` (RLS activo; `anon` solo lee, `authenticated` lee/escribe) |
+| Bucket de imágenes | `portfolio` (público) |
+| Archivo local de credenciales | `.env` (no se sube al repo) |
+
+**Qué ya está hecho y verificado**
+
+- Usuario administrador creado en Supabase y registro público desactivado (**Allow new users to sign up** apagado).
+- `supabase/schema.sql` ejecutado: tabla, permisos (`grant`), políticas RLS, bucket y políticas de Storage.
+- Repositorio GitHub conectado a Cloudflare Pages con despliegue automático en cada push a `main`.
+- `public/_redirects` incluido para que `/admin` funcione al entrar directo o recargar en producción.
+- Probado en local y en producción: la web lee los proyectos desde Supabase y `/admin` muestra el ingreso.
+
+**Cómo actualizar**
+
+- **Contenido (proyectos e imágenes):** se gestiona desde `/admin`; no requiere volver a desplegar.
+- **Textos y datos personales de la web:** edita `src/config.js` (nombre, título, bio, correo y redes). Sigue con los textos de ejemplo "Tu Nombre" y "hola@tudominio.cl".
+- **Cambios de código o configuración:** haz commit y push a `main`; Cloudflare Pages reconstruye y publica solo (1–2 minutos).
+- **Cambios de esquema o permisos en Supabase:** edita `supabase/schema.sql` y vuelve a ejecutarlo completo en el SQL Editor (es idempotente).
+- **Dominio propio (`.cl`):** pendiente; se agrega en Cloudflare Pages → proyecto `portafolio` → **Dominios personalizados**.
+
 ## Antes de empezar
 
 - Node.js 20 o superior (`node --version`).
