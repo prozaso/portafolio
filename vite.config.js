@@ -4,4 +4,8 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  build: {
+    // three.js (escena 3D) se carga en su propio chunk diferido.
+    chunkSizeWarningLimit: 700,
+  },
 })

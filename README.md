@@ -1,6 +1,8 @@
-# Portafolio simple con panel de administración
+# Raíz Solar — web de paneles solares con panel de administración
 
-React + Vite + Tailwind + Supabase. Se publica gratis en Cloudflare Pages.
+Sitio web de **Raíz Solar** (*Un futuro sustentable*): servicios de instalación, diseño y dimensionamiento, mantención y monitoreo de paneles solares para hogares y empresas. Incluye portafolio de proyectos con galería de imágenes y un panel de administración para publicar contenido sin tocar código.
+
+React + Vite + Tailwind CSS + Three.js (escena 3D) + Supabase. Se publica gratis en Cloudflare Pages.
 
 - Web pública: `/`
 - Panel de administración: `/admin` (también hay un enlace discreto "Administrar" al pie)
@@ -22,24 +24,31 @@ React + Vite + Tailwind + Supabase. Se publica gratis en Cloudflare Pages.
 | Proyecto Supabase | Raiz Solar (organización Skois Org) |
 | Project ref / URL | `mnfkxqjgwfdpsuiuruut` · https://mnfkxqjgwfdpsuiuruut.supabase.co |
 | Correo administrador | p.rozas.omar@gmail.com |
-| Tabla | `public.projects` (RLS activo; `anon` solo lee, `authenticated` lee/escribe) |
+| Tabla | `public.projects` (RLS activo; `anon` solo lee, `authenticated` lee/escribe; columna `images` jsonb para varias imágenes) |
 | Bucket de imágenes | `portfolio` (público) |
+| Logo original | `logo.jpg` (en la raíz del proyecto, se conserva como respaldo) |
+| Logo en la web (fondo transparente) | `public/logo.png` (texto oscuro, fondos claros) · `public/logo-light.png` (texto claro, fondos oscuros) · `public/logo-icon.png` (isotipo/emblema para navbar, footer y favicon) |
 | Archivo local de credenciales | `.env` (no se sube al repo) |
 
 **Qué ya está hecho y verificado**
 
 - Usuario administrador creado en Supabase y registro público desactivado (**Allow new users to sign up** apagado).
-- `supabase/schema.sql` ejecutado: tabla, permisos (`grant`), políticas RLS, bucket y políticas de Storage.
+- `supabase/schema.sql` ejecutado: tabla, columna `images` (con migración de proyectos antiguos), permisos (`grant`), políticas RLS, bucket y políticas de Storage.
 - Repositorio GitHub conectado a Cloudflare Pages con despliegue automático en cada push a `main`.
 - `public/_redirects` incluido para que `/admin` funcione al entrar directo o recargar en producción.
-- Probado en local y en producción: la web lee los proyectos desde Supabase y `/admin` muestra el ingreso.
+- Home de Raíz Solar: **navbar sticky siempre visible**, hero con **escena 3D interactiva** que ocupa todo el fondo del hero (sin recuadro ni líneas de borde visibles; paneles, sol y partículas se inclinan siguiendo el mouse, Three.js con carga diferida), sección de servicios, "Cómo trabajamos", portafolio desde Supabase con galería y sección de contacto.
+- Logos con **fondo transparente** (generados desde `logo.jpg`): isotipo en el navbar y footer oscuro con versión de texto claro; favicon con el isotipo.
+- Panel `/admin`: crear, editar y eliminar proyectos; cada proyecto exige **mínimo 1 imagen y no tiene límite máximo** (se pueden seleccionar varias a la vez y agregar más tandas; se comprimen a WebP, se pueden quitar antes de guardar y las eliminadas se borran de Storage). En la web pública se muestran como carrusel con flechas, contador y puntos (los puntos se ocultan si hay más de 8 imágenes).
+- La web fuerza `color-scheme: only light` para que el modo oscuro automático de navegadores como Brave/Chrome no invierta las secciones claras y oscuras diseñadas a mano.
+- Probado en local: portada, escena 3D con movimiento según el mouse, proyectos desde Supabase, `/admin` y diseño móvil.
 
 **Cómo actualizar**
 
-- **Contenido (proyectos e imágenes):** se gestiona desde `/admin`; no requiere volver a desplegar.
-- **Textos y datos personales de la web:** edita `src/config.js` (nombre, título, bio, correo y redes). Sigue con los textos de ejemplo "Tu Nombre" y "hola@tudominio.cl".
+- **Contenido (proyectos e imágenes):** se gestiona desde `/admin`; no requiere volver a desplegar. Cada proyecto debe tener al menos 1 imagen; no hay límite máximo.
+- **Textos y datos de la web:** edita `src/config.js` (nombre, slogan, título, bio, correo, redes, servicios y pasos del proceso). Ya está configurado con los datos de Raíz Solar; ajusta el correo o los textos que quieras.
+- **Logo:** la web usa las versiones PNG transparentes de `public/`. Si cambias el logo, reemplaza `public/logo.png` (fondos claros), `public/logo-light.png` (fondos oscuros, texto en blanco) y `public/logo-icon.png` (solo el emblema, fondo transparente). No uses JPG con fondo blanco.
 - **Cambios de código o configuración:** haz commit y push a `main`; Cloudflare Pages reconstruye y publica solo (1–2 minutos).
-- **Cambios de esquema o permisos en Supabase:** edita `supabase/schema.sql` y vuelve a ejecutarlo completo en el SQL Editor (es idempotente).
+- **Cambios de esquema o permisos en Supabase:** edita `supabase/schema.sql` y vuelve a ejecutarlo completo en el SQL Editor (es idempotente; incluye la columna `images` y la migración de proyectos con una sola imagen).
 - **Dominio propio (`.cl`):** pendiente; se agrega en Cloudflare Pages → proyecto `portafolio` → **Dominios personalizados**.
 
 ## Antes de empezar
@@ -71,7 +80,7 @@ React + Vite + Tailwind + Supabase. Se publica gratis en Cloudflare Pages.
 3. Pulsa **Run**. Debe responder `Success. No rows returned`.
 4. Puedes volver a ejecutarlo cuando quieras: el script ahora borra y recrea las políticas, así que no falla por "policy already exists".
 
-Esto crea la tabla `projects`, las políticas de seguridad (RLS) y el bucket público `portfolio` para las imágenes.
+Esto crea (o actualiza) la tabla `projects` con la columna `images` para varias imágenes por proyecto, las políticas de seguridad (RLS) y el bucket público `portfolio` para las imágenes. Si ya tenías proyectos antiguos con una sola imagen (`image_path` / `image_url`), el script los migra automáticamente al arreglo `images`.
 
 Si prefieres usar otro correo administrador, reemplaza `p.rozas.omar@gmail.com` en `supabase/schema.sql` (aparece **5 veces** en las políticas) y vuelve a ejecutar el script.
 
@@ -123,11 +132,11 @@ npm run dev
 
 Abre la URL que muestra la terminal (normalmente http://localhost:5173/).
 
-- `/` muestra tu portafolio.
-- `/admin` muestra el panel: inicia sesión con el correo y contraseña del paso 1.2 y publica un proyecto de prueba (título + imagen).
+- `/` muestra la web de Raíz Solar: hero 3D interactivo, servicios, proceso, proyectos publicados y contacto. La escena 3D reacciona al mover el mouse por la ventana.
+- `/admin` muestra el panel: inicia sesión con el correo y contraseña del paso 1.2 y publica un proyecto de prueba. Debes agregar **al menos 1 imagen**; puedes seleccionar varias a la vez y sumar más tandas sin límite.
 - Si acabas de crear o cambiar `.env` y no lo toma, detén el servidor (`Ctrl + C`) y ejecuta `npm run dev` de nuevo.
 
-Personaliza tus datos en `src/config.js`: nombre, título, biografía, correo de contacto y enlaces de redes.
+Personaliza los textos en `src/config.js`: nombre, slogan, título, biografía, correo, redes, servicios y pasos del proceso. El logo se toma de los PNG transparentes de `public/` (`logo.png`, `logo-light.png` y `logo-icon.png`).
 
 ## 3. Publicar en Cloudflare Pages
 
@@ -158,9 +167,11 @@ Los proyectos que publiques desde `/admin` se guardan en Supabase: no necesitas 
 | "Falta conectar Supabase. Revisa el archivo .env" | No existe `.env`, los nombres de las variables están mal escritos o el servidor no se reinició. | Verifica que `.env` esté en la raíz del proyecto y se llame exactamente `.env`, con `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`. Reinicia `npm run dev`. |
 | "No se pudieron cargar los proyectos." | No ejecutaste `schema.sql` en ese proyecto de Supabase, la URL/clave es de otro proyecto, el proyecto está pausado o faltan permisos (`permission denied for table projects`). | Ejecuta `supabase/schema.sql` completo en el SQL Editor del proyecto correcto (incluye los `grant` necesarios). Si está pausado, pulsa **Restore** en el dashboard de Supabase. |
 | En `/admin`: "Correo o contraseña incorrectos." | El usuario no existe, no está confirmado o la contraseña no coincide. | Revisa **Authentication → Users**; crea el usuario con **Auto Confirm User** o restablece su contraseña. |
-| "No se pudo guardar. ¿Tu sesión sigue activa?" | El correo con el que iniciaste sesión no coincide con el correo de las políticas de `schema.sql`. | Usa el correo correcto o actualiza el correo en `supabase/schema.sql` (5 veces) y vuelve a ejecutar el script. |
-| "No se pudo subir la imagen." | Falta el bucket `portfolio` o la política de subida. | Vuelve a ejecutar `supabase/schema.sql` completo (es seguro repetirlo). |
+| "No se pudo guardar. ¿Tu sesión sigue activa?" | La sesión expiró, el correo no coincide con las políticas de `schema.sql` o falta la columna `images` (esquema antiguo). | Inicia sesión de nuevo, usa el correo correcto o vuelve a ejecutar `supabase/schema.sql` completo. |
+| "Agrega al menos una imagen del proyecto." | Intentaste publicar o guardar sin imágenes. | Selecciona al menos una imagen; el mínimo es 1 y no hay máximo. |
+| "No se pudo subir una de las imágenes." | Falta el bucket `portfolio`, la política de subida o el archivo no es una imagen válida para el navegador. | Vuelve a ejecutar `supabase/schema.sql` completo y usa archivos JPG, PNG o WebP. |
 | "No se pudo eliminar." | Faltan políticas de borrado en Storage o en `projects`. | Vuelve a ejecutar `supabase/schema.sql` completo. |
+| El navegador oscurece las secciones blancas | Modo oscuro forzado de Brave/Chrome sobre una versión antigua en caché. | La web ya incluye `color-scheme: only light`; recarga con `Ctrl + F5` o desactiva el modo oscuro forzado del navegador. |
 | Error de política "already exists" en SQL Editor | Ejecutaste una versión antigua del script. | Usa el `supabase/schema.sql` actual, que elimina cada política antes de crearla. |
 | El puerto 5173 está ocupado | Ya hay otro proceso usándolo. | Vite usará automáticamente el siguiente puerto; revisa la URL que imprime la terminal. |
 

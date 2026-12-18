@@ -13,6 +13,16 @@ create table if not exists public.projects (
   created_at timestamptz not null default now()
 );
 
+-- Varias imágenes por proyecto: arreglo JSON [{ "path": "...", "url": "..." }]
+alter table public.projects add column if not exists images jsonb not null default '[]'::jsonb;
+
+-- Migra proyectos antiguos que tenían una sola imagen (image_path / image_url) al arreglo images.
+update public.projects
+set images = jsonb_build_array(jsonb_build_object('path', image_path, 'url', image_url))
+where image_path is not null
+  and image_url is not null
+  and (images is null or jsonb_array_length(images) = 0);
+
 alter table public.projects enable row level security;
 
 -- Permisos para los roles de la API (sin esto la API responde "permission denied for table projects").

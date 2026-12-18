@@ -2,10 +2,30 @@
 
 @theme {
   --font-sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
-  --color-ink: #16181d;
-  --color-muted: #6b7280;
-  --color-line: #e5e7eb;
-  --color-accent: #2b4eff;
+  --color-ink: #17211e;
+  --color-muted: #5b6b66;
+  --color-line: #e2e8e5;
+  --color-accent: #0f8f7a;
+  --color-sun: #f5a623;
+  --color-leaf: #3a9d4f;
+  --color-night: #0c1f1a;
+}
+
+:root {
+  /* La web tiene secciones claras y oscuras diseñadas a mano: evita que el
+     modo oscuro forzado del navegador (Brave/Chrome) invierta los colores. */
+  color-scheme: only light;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
 
 body {

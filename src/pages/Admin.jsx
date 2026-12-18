@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
 import { supabase, configured, compressImage } from '../lib/supabase'
+import { getProjectImages } from '../lib/images'
 import { BUCKET } from '../config'
 
 const field =
   'mt-1 w-full border border-line bg-white px-3 py-2 text-base focus:border-accent focus:outline-none'
 const primary =
   'bg-ink px-4 py-2 text-sm font-semibold text-white hover:bg-accent disabled:opacity-50'
+const removeBtn =
+  'absolute right-1 top-1 border border-line bg-white/90 px-2 py-0.5 text-xs font-medium text-red-600 hover:bg-white'
 
 export default function Admin() {
   const [session, setSession] = useState(undefined)
@@ -27,7 +30,10 @@ function Shell({ children, signedIn }) {
   return (
     <div className="mx-auto max-w-3xl px-5 py-8 sm:px-8">
       <header className="mb-10 flex items-center justify-between border-b border-line pb-4">
-        <a href="/" className="text-sm text-muted hover:text-ink">← Volver a la web</a>
+        <a href="/" className="flex items-center gap-2 text-sm text-muted hover:text-ink">
+          <img src="/logo-icon.png" alt="" width="32" height="32" className="h-8 w-8" />
+          ← Volver a la web
+        </a>
         {signedIn && (
           <button onClick={() => supabase.auth.signOut()} className="text-sm text-muted hover:text-ink">
             Cerrar sesión
@@ -77,7 +83,8 @@ function Dashboard() {
   const [projects, setProjects] = useState([])
   const [editing, setEditing] = useState(null) // proyecto en edición o null
   const [form, setForm] = useState(empty)
-  const [file, setFile] = useState(null)
+  const [existingImages, setExistingImages] = useState([]) // imágenes ya guardadas: [{ path, url }]
+  const [pending, setPending] = useState([]) // archivos nuevos por subir: [{ file, preview }]
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
   const [error, setError] = useState('')
@@ -88,23 +95,61 @@ function Dashboard() {
   }
   useEffect(() => { load() }, [])
 
+  function clearPending() {
+    setPending((prev) => {
+      prev.forEach((item) => URL.revokeObjectURL(item.preview))
+      return []
+    })
+    const input = document.getElementById('file')
+    if (input) input.value = ''
+  }
+
   function startEdit(p) {
     setEditing(p)
     setForm({ title: p.title, description: p.description ?? '', link: p.link ?? '' })
-    setFile(null)
+    setExistingImages(getProjectImages(p))
+    clearPending()
     setMsg('')
+    setError('')
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   function reset() {
     setEditing(null)
     setForm(empty)
-    setFile(null)
-    document.getElementById('file')?.value && (document.getElementById('file').value = '')
+    setExistingImages([])
+    clearPending()
+    setError('')
   }
 
-  async function removeImage(path) {
-    if (path) await supabase.storage.from(BUCKET).remove([path])
+  function addFiles(e) {
+    const files = Array.from(e.target.files ?? [])
+    if (files.length) {
+      setPending((prev) => [
+        ...prev,
+        ...files.map((file) => ({ file, preview: URL.createObjectURL(file) })),
+      ])
+    }
+    e.target.value = '' // permite volver a elegir archivos en otra tanda
+    setError('')
+  }
+
+  const totalImages = existingImages.length + pending.length
+
+  function removeExisting(index) {
+    if (totalImages <= 1) return setError('El proyecto debe tener al menos una imagen.')
+    setError('')
+    setExistingImages((prev) => prev.filter((_, i) => i !== index))
+  }
+
+  function removePending(index) {
+    if (totalImages <= 1) return setError('El proyecto debe tener al menos una imagen.')
+    setError('')
+    setPending((prev) => {
+      const item = prev[index]
+      if (item) URL.revokeObjectURL(item.preview)
+      return prev.filter((_, i) => i !== index)
+    })
   }
 
   async function submit(e) {
@@ -112,38 +157,50 @@ function Dashboard() {
     setBusy(true)
     setError('')
     setMsg('')
+    const uploadedPaths = []
     try {
-      if (!editing && !file) throw new Error('Agrega una imagen del proyecto.')
+      if (totalImages === 0) throw new Error('Agrega al menos una imagen del proyecto.')
 
-      let image_path = editing?.image_path ?? null
-      let image_url = editing?.image_url ?? null
-
-      if (file) {
-        const blob = await compressImage(file)
+      const newImages = []
+      for (const item of pending) {
+        const blob = await compressImage(item.file)
         const path = `${crypto.randomUUID()}.webp`
         const up = await supabase.storage.from(BUCKET).upload(path, blob, { contentType: 'image/webp' })
-        if (up.error) throw new Error('No se pudo subir la imagen.')
-        await removeImage(image_path) // borra la anterior si se reemplazó
-        image_path = path
-        image_url = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl
+        if (up.error) throw new Error('No se pudo subir una de las imágenes.')
+        uploadedPaths.push(path)
+        const image_url = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl
+        newImages.push({ path, url: image_url })
       }
 
+      const images = [...existingImages, ...newImages]
       const row = {
         title: form.title.trim(),
         description: form.description.trim() || null,
         link: form.link.trim() || null,
-        image_path,
-        image_url,
+        images,
+        // Compatibilidad: se mantiene la primera imagen también en las columnas antiguas.
+        image_path: images[0]?.path ?? null,
+        image_url: images[0]?.url ?? null,
       }
       const res = editing
         ? await supabase.from('projects').update(row).eq('id', editing.id)
         : await supabase.from('projects').insert(row)
       if (res.error) throw new Error('No se pudo guardar. ¿Tu sesión sigue activa?')
 
+      // Borra del storage las imágenes que se quitaron durante la edición.
+      if (editing) {
+        const keptPaths = new Set(existingImages.map((img) => img.path).filter(Boolean))
+        const removedPaths = getProjectImages(editing)
+          .map((img) => img.path)
+          .filter((path) => path && !keptPaths.has(path))
+        if (removedPaths.length) await supabase.storage.from(BUCKET).remove(removedPaths)
+      }
+
       setMsg(editing ? 'Cambios guardados.' : 'Proyecto publicado.')
       reset()
       await load()
     } catch (err) {
+      if (uploadedPaths.length) await supabase.storage.from(BUCKET).remove(uploadedPaths)
       setError(err.message)
     } finally {
       setBusy(false)
@@ -152,7 +209,8 @@ function Dashboard() {
 
   async function remove(p) {
     if (!window.confirm(`¿Eliminar "${p.title}"? No se puede deshacer.`)) return
-    await removeImage(p.image_path)
+    const paths = getProjectImages(p).map((img) => img.path).filter(Boolean)
+    if (paths.length) await supabase.storage.from(BUCKET).remove(paths)
     const { error } = await supabase.from('projects').delete().eq('id', p.id)
     if (error) return setError('No se pudo eliminar.')
     if (editing?.id === p.id) reset()
@@ -177,10 +235,57 @@ function Dashboard() {
           Enlace <span className="font-normal text-muted">(opcional)</span>
           <input type="url" placeholder="https://" value={form.link} onChange={(e) => setForm({ ...form, link: e.target.value })} className={field} />
         </label>
-        <label className="block text-sm font-medium">
-          Imagen {editing && <span className="font-normal text-muted">(deja vacío para mantener la actual)</span>}
-          <input id="file" type="file" accept="image/*" onChange={(e) => setFile(e.target.files[0] ?? null)} className={field} />
-        </label>
+
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-medium">
+            Imágenes <span className="font-normal text-muted">(mínimo 1, sin límite)</span>
+          </legend>
+          <p className="text-sm text-muted">
+            Puedes seleccionar varias a la vez y agregar más tandas. Se optimizan a WebP automáticamente.
+          </p>
+
+          {totalImages > 0 && (
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {existingImages.map((img, i) => (
+                <li key={img.path ?? `${img.url}-${i}`} className="relative border border-line">
+                  <img src={img.url} alt="" className="aspect-[4/3] w-full bg-line object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => removeExisting(i)}
+                    disabled={busy}
+                    className={removeBtn}
+                    aria-label={`Quitar imagen ${i + 1}`}
+                  >
+                    Quitar
+                  </button>
+                </li>
+              ))}
+              {pending.map((item, i) => (
+                <li key={item.preview} className="relative border border-line">
+                  <img src={item.preview} alt="" className="aspect-[4/3] w-full bg-line object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => removePending(i)}
+                    disabled={busy}
+                    className={removeBtn}
+                    aria-label={`Quitar imagen nueva ${i + 1}`}
+                  >
+                    Quitar
+                  </button>
+                  <span className="absolute bottom-1 left-1 bg-white/90 px-1.5 py-0.5 text-xs text-muted">Nueva</span>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <label className="block text-sm font-medium">
+            {totalImages > 0 ? 'Agregar más imágenes' : 'Selecciona una o varias imágenes'}
+            <input id="file" type="file" accept="image/*" multiple onChange={addFiles} className={field} />
+          </label>
+          {totalImages > 0 && (
+            <p className="text-xs text-muted">{totalImages} {totalImages === 1 ? 'imagen seleccionada' : 'imágenes seleccionadas'}</p>
+          )}
+        </fieldset>
 
         {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
         {msg && <p className="text-sm text-green-700" role="status">{msg}</p>}
@@ -190,7 +295,7 @@ function Dashboard() {
             {busy ? 'Guardando…' : editing ? 'Guardar cambios' : 'Publicar proyecto'}
           </button>
           {editing && (
-            <button type="button" onClick={reset} className="border border-line px-4 py-2 text-sm hover:border-ink">
+            <button type="button" onClick={reset} disabled={busy} className="border border-line px-4 py-2 text-sm hover:border-ink">
               Cancelar
             </button>
           )}
@@ -201,14 +306,20 @@ function Dashboard() {
         <h2 className="mb-4 border-t border-line pt-6 text-sm font-semibold">Proyectos publicados ({projects.length})</h2>
         {projects.length === 0 && <p className="text-muted">Todavía no has publicado nada.</p>}
         <ul className="divide-y divide-line">
-          {projects.map((p) => (
-            <li key={p.id} className="flex items-center gap-4 py-3">
-              {p.image_url && <img src={p.image_url} alt="" className="h-14 w-20 bg-line object-cover" />}
-              <span className="flex-1 font-medium">{p.title}</span>
-              <button onClick={() => startEdit(p)} className="text-sm text-accent hover:underline">Editar</button>
-              <button onClick={() => remove(p)} className="text-sm text-red-600 hover:underline">Eliminar</button>
-            </li>
-          ))}
+          {projects.map((p) => {
+            const imgs = getProjectImages(p)
+            return (
+              <li key={p.id} className="flex items-center gap-4 py-3">
+                {imgs[0] && <img src={imgs[0].url} alt="" className="h-14 w-20 bg-line object-cover" />}
+                <span className="flex-1 font-medium">
+                  {p.title}
+                  {imgs.length > 1 && <span className="ml-2 text-xs font-normal text-muted">{imgs.length} imágenes</span>}
+                </span>
+                <button onClick={() => startEdit(p)} className="text-sm text-accent hover:underline">Editar</button>
+                <button onClick={() => remove(p)} className="text-sm text-red-600 hover:underline">Eliminar</button>
+              </li>
+            )
+          })}
         </ul>
       </section>
     </div>
