@@ -98,15 +98,20 @@ Personaliza tus datos en `src/config.js`: nombre, título, biografía, correo de
 ## 3. Publicar en Cloudflare Pages
 
 1. Sube el proyecto a un repositorio de GitHub. Verifica que `.env` **no** aparezca en el repo (está en `.gitignore`).
-2. En Cloudflare: **Workers & Pages → Create → Pages → Connect to Git** y elige el repositorio.
-3. Configuración de build:
-   - Build command: `npm run build`
-   - Output directory: `dist`
-4. En **Environment variables** agrega (para Production y Preview):
+2. En Cloudflare entra a **Workers & Pages → Crear aplicación → Desde repositorio Git**.
+   - Si aparece el asistente nuevo de Workers, pulsa el enlace **«Continúa en Pages»** (flujo heredado de Pages) o entra directo a `https://dash.cloudflare.com/<id-de-tu-cuenta>/pages/new/provider/github`.
+   - Autoriza GitHub si lo pide (puedes dar acceso solo al repositorio del portafolio) y elige el repositorio.
+3. En **Configurar compilaciones e implementaciones** completa:
+   - Nombre del proyecto: `portafolio` (la URL quedará como `https://<nombre>.pages.dev`)
+   - Rama de producción: `main`
+   - Comando de compilación: `npm run build`
+   - Directorio de salida: `dist`
+   - Directorio raíz: déjalo vacío.
+4. Despliega **Variables de entorno (avanzado) → Agregar variable** y crea estas dos:
    - `VITE_SUPABASE_URL` = tu Project URL
    - `VITE_SUPABASE_ANON_KEY` = tu anon/publishable key
-5. Pulsa **Save and Deploy**.
-6. Cuando quieras usar tu dominio `.cl`, agrégalo en la pestaña **Custom domains** de Pages.
+5. Pulsa **Guardar e implementar** y espera a que la implementación termine (1–2 minutos).
+6. Cuando quieras usar tu dominio `.cl`, agrégalo en la pestaña **Dominios personalizados** del proyecto en Pages.
 
 El archivo `public/_redirects` ya está incluido para que `/admin` funcione también al entrar directo o recargar la página en Cloudflare Pages. No lo borres.
 
