@@ -20,6 +20,15 @@ export default function Admin() {
     return () => data.subscription.unsubscribe()
   }, [])
 
+  // El panel no debe aparecer en buscadores (refuerza la cabecera X-Robots-Tag de public/_headers).
+  useEffect(() => {
+    const meta = document.createElement('meta')
+    meta.name = 'robots'
+    meta.content = 'noindex, nofollow'
+    document.head.appendChild(meta)
+    return () => meta.remove()
+  }, [])
+
   if (!configured)
     return <Shell><p className="text-red-600">Falta conectar Supabase. Revisa el archivo .env (ver README).</p></Shell>
   if (session === undefined) return <Shell><p className="text-muted">Cargando…</p></Shell>
@@ -209,10 +218,21 @@ function Dashboard() {
 
   async function remove(p) {
     if (!window.confirm(`¿Eliminar "${p.title}"? No se puede deshacer.`)) return
+    setError('')
+    setMsg('')
     const paths = getProjectImages(p).map((img) => img.path).filter(Boolean)
-    if (paths.length) await supabase.storage.from(BUCKET).remove(paths)
-    const { error } = await supabase.from('projects').delete().eq('id', p.id)
-    if (error) return setError('No se pudo eliminar.')
+
+    // 1) Primero la fila: si esto falla, el proyecto queda intacto con todas sus imágenes.
+    //    .select() devuelve las filas borradas: vacío significa que las políticas RLS no lo permitieron.
+    const { data, error } = await supabase.from('projects').delete().eq('id', p.id).select('id')
+    if (error || !data?.length) return setError('No se pudo eliminar. ¿Tu sesión sigue activa?')
+
+    // 2) Después los archivos. Si esto falla, solo quedan archivos huérfanos (la web no se rompe).
+    if (paths.length) {
+      const { error: storageError } = await supabase.storage.from(BUCKET).remove(paths)
+      if (storageError) console.error('No se pudieron borrar las imágenes de Storage:', storageError.message)
+    }
+
     if (editing?.id === p.id) reset()
     setMsg('Proyecto eliminado.')
     load()

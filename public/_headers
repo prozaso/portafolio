@@ -1,0 +1,6 @@
+# Cloudflare Pages: cabeceras HTTP personalizadas.
+# El panel de administración no debe indexarse en buscadores.
+/admin
+  X-Robots-Tag: noindex, nofollow
+/admin/*
+  X-Robots-Tag: noindex, nofollow

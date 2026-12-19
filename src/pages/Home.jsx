@@ -128,23 +128,24 @@ function ProjectGallery({ project }) {
 
 export default function Home() {
   const [projects, setProjects] = useState(null)
-  const [error, setError] = useState('')
+  const [unavailable, setUnavailable] = useState(false)
   const sceneSlotRef = useRef(null)
 
   useEffect(() => {
-    if (!configured) {
-      setError('Falta conectar Supabase. Revisa el archivo .env (ver README).')
+    // Los visitantes nunca ven mensajes técnicos: si algo falla se muestra un texto neutro,
+    // el detalle va a la consola y solo en desarrollo aparece también en pantalla.
+    const fail = (detail) => {
+      console.error('[proyectos]', detail)
+      setUnavailable(true)
       setProjects([])
-      return
     }
+    if (!configured) return fail('Falta conectar Supabase. Revisa el archivo .env (ver README).')
     supabase
       .from('projects')
       .select('*')
       .order('created_at', { ascending: false })
-      .then(({ data, error }) => {
-        if (error) setError('No se pudieron cargar los proyectos.')
-        setProjects(data ?? [])
-      })
+      .then(({ data, error }) => (error ? fail(error.message) : setProjects(data ?? [])))
+      .catch((err) => fail(err?.message ?? err))
   }, [])
 
   return (
@@ -309,7 +310,7 @@ export default function Home() {
               {site.process.map((step, i) => (
                 <Reveal key={step.title} delay={i * 90}>
                   <article className="relative h-full rounded-2xl border border-line bg-white p-6 transition duration-300 hover:-translate-y-1 hover:border-accent/40 hover:shadow-lg hover:shadow-emerald-900/5">
-                    <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-sun/15 text-sm font-bold text-sun">
+                    <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-sun/15 text-sm font-bold text-amber-800">
                       {i + 1}
                     </span>
                     <h3 className="mt-4 text-lg font-semibold">{step.title}</h3>
@@ -336,10 +337,16 @@ export default function Home() {
 
             <div className="mt-12">
               {projects === null && <p className="text-muted">Cargando proyectos…</p>}
-              {error && <p className="text-red-600">{error}</p>}
-              {projects?.length === 0 && !error && (
+              {import.meta.env.DEV && unavailable && (
+                <p className="mb-4 text-sm text-red-600">
+                  [Solo en desarrollo] No se pudieron cargar los proyectos: revisa la consola y el archivo .env.
+                </p>
+              )}
+              {projects?.length === 0 && (
                 <div className="rounded-2xl border border-dashed border-line bg-[#f8fbfa] p-10 text-center">
-                  <p className="font-medium">Pronto publicaremos nuestros proyectos.</p>
+                  <p className="font-medium">
+                    {unavailable ? 'Estamos actualizando nuestra galería.' : 'Pronto publicaremos nuestros proyectos.'}
+                  </p>
                   <p className="mt-1 text-sm text-muted">Mientras tanto, escríbenos para conocer instalaciones recientes.</p>
                 </div>
               )}
