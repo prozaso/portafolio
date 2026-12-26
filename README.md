@@ -16,11 +16,11 @@ React + Vite + Tailwind CSS + Three.js (escena 3D) + Supabase. Se publica gratis
 | Dato | Valor |
 | --- | --- |
 | Proyecto local | `C:\Users\PABLO\Desktop\Proyectos\heliox` |
-| Web publicada | https://www.heliox.cl/ (dominio personalizado ya agregado en Cloudflare Pages; falta configurar el DNS en el proveedor del dominio) |
-| URL de respaldo (Pages) | https://portafolio-9q9.pages.dev/ |
-| Panel de administración | https://www.heliox.cl/admin (o https://portafolio-9q9.pages.dev/admin mientras el DNS no esté listo) |
-| Repositorio GitHub | https://github.com/prozaso/heliox (público, rama `main`; renombrado desde `prozaso/portafolio`) |
-| Proyecto Cloudflare Pages | `portafolio` (el mismo de antes; tiene el dominio personalizado `www.heliox.cl`) |
+| Web publicada | https://www.heliox.cl/ (dominio personalizado configurado en Cloudflare Pages; falta delegar los nameservers en NIC Chile para que quede activo) |
+| URL de respaldo (Pages) | https://portafolio-9q9.pages.dev/ (hostname histórico del proyecto; sigue funcionando) |
+| Panel de administración | https://www.heliox.cl/admin (o https://portafolio-9q9.pages.dev/admin mientras el DNS no esté activo) |
+| Repositorio GitHub | https://github.com/prozaso/heliox (público, rama `main`; renombrado desde `prozaso/portafolio`, con descripción, sitio web y temas de Heliox) |
+| Proyecto Cloudflare Pages | `heliox` (renombrado desde `portafolio`; su hostname `.pages.dev` histórico es `portafolio-9q9.pages.dev`) |
 | Build command (Cloudflare) | `npm run build` |
 | Output directory (Cloudflare) | `dist` |
 | Variables en Cloudflare Pages | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (publishable/anon) y `SITE_URL=https://www.heliox.cl` |
@@ -37,8 +37,13 @@ React + Vite + Tailwind CSS + Three.js (escena 3D) + Supabase. Se publica gratis
 
 - Usuario administrador creado en Supabase y registro público desactivado (**Allow new users to sign up** apagado).
 - `supabase/schema.sql` ejecutado: tabla, columna `images` (con migración de proyectos antiguos), permisos (`grant`), políticas RLS, bucket y políticas de Storage.
-- Repositorio GitHub renombrado a `prozaso/heliox` (antes `prozaso/portafolio`), conectado a Cloudflare Pages con despliegue automático en cada push a `main`.
-- Dominio personalizado `www.heliox.cl` agregado al proyecto de Cloudflare Pages y `SITE_URL` configurado en `https://www.heliox.cl`. **Pendiente:** crear el registro CNAME `www` → `portafolio-9q9.pages.dev` en el proveedor DNS de `heliox.cl` (el dominio está registrado en NIC Chile, pero todavía no tiene DNS/nameservers configurados). Cuando el DNS propague, Cloudflare activa el dominio y el certificado HTTPS solo.
+- Repositorio GitHub renombrado a `prozaso/heliox` (antes `prozaso/portafolio`), con descripción, sitio web (`https://www.heliox.cl`) y temas actualizados; conectado a Cloudflare Pages con despliegue automático en cada push a `main`.
+- Proyecto de Cloudflare Pages renombrado a `heliox` (antes `portafolio`) y `SITE_URL` configurado en `https://www.heliox.cl`. El despliegue con el código de Heliox ya está publicado en https://portafolio-9q9.pages.dev/ (título Heliox, `canonical`, `og:url` y `og:image` apuntando a `https://www.heliox.cl`).
+- Dominio `www.heliox.cl` agregado como dominio personalizado en Cloudflare Pages. La zona DNS `heliox.cl` ya está creada en la misma cuenta de Cloudflare (nameservers asignados: `lara.ns.cloudflare.com` y `rodney.ns.cloudflare.com`) con:
+  - `CNAME` `www` → `portafolio-9q9.pages.dev` (con proxy de Cloudflare).
+  - `AAAA` `@` → `100::` (con proxy; registro de relleno para poder redirigir el dominio raíz).
+  - Regla de redirección permanente 301 de `https://heliox.cl/*` → `https://www.heliox.cl/${1}`, conservando la ruta y la cadena de consulta.
+  - **Pendiente (requiere entrar a la cuenta del titular en NIC Chile):** en `clientes.nic.cl` → **Mis dominios** → `heliox.cl` → sección de **Servidores de nombre (DNS)**, reemplazar los servidores actuales por `lara.ns.cloudflare.com` y `rodney.ns.cloudflare.com` (sin marcar "Configurar a NIC Chile como servidor secundario") y pulsar **Actualizar datos de dominio**. El dominio figura a nombre de Erick Valdivieso en NIC Chile; cuando los nameservers se deleguen a Cloudflare, se activan la zona, el certificado HTTPS y el dominio personalizado automáticamente.
 - Home de Heliox: **navbar sticky siempre visible**; hero con **escena 3D interactiva** (paneles solares, aerogenerador, sol, anillo orbital y partículas) que ocupa todo el fondo del hero sin recuadro ni bordes visibles y se inclina siguiendo el mouse; Three.js con carga diferida; secciones de servicios (Solar, Electromovilidad, Ingeniería, Energía limpia), portafolio desde Supabase con galería y sección de contacto.
 - **Marca vectorial Heliox**: símbolo "H" con destello cobre y wordmark HELIOX con la X bicolor; versión clara/oscura automática y versión `reverse` para fondos oscuros (hero, pie de página, 404).
 - **Modo claro/oscuro seleccionable** con un botón en la barra superior (y en `/admin`). La primera vez sigue el modo del sistema y después recuerda la elección; un script en `index.html` evita el destello del tema equivocado. En modo claro la web declara `color-scheme: only light` para que Brave/Chrome no inviertan por su cuenta los colores diseñados a mano.
@@ -54,7 +59,7 @@ React + Vite + Tailwind CSS + Three.js (escena 3D) + Supabase. Se publica gratis
 - **Logo:** es vectorial. El símbolo y el texto están en `src/components/Logo.jsx` y los colores en las clases `.logo*` de `src/index.css` (incluida la variante de modo oscuro y `logo-reverse`). El favicon es `public/favicon.svg`; si cambias el logo, actualiza también `public/apple-touch-icon.png` y `public/og-image.png`.
 - **Cambios de código o configuración:** haz commit y push a `main` (repositorio `prozaso/heliox`); Cloudflare Pages reconstruye y publica solo (1–2 minutos).
 - **Cambios de esquema o permisos en Supabase:** edita `supabase/schema.sql` y vuelve a ejecutarlo completo en el SQL Editor (es idempotente; incluye la columna `images` y la migración de proyectos con una sola imagen).
-- **Dominio propio (`www.heliox.cl`):** ya está agregado en Cloudflare Pages → proyecto `portafolio` → **Dominios personalizados**, y `SITE_URL` vale `https://www.heliox.cl`. Falta el DNS: en el proveedor de `heliox.cl` (NIC Chile) crear el registro `CNAME` con nombre `www` y destino `portafolio-9q9.pages.dev`. Para que `heliox.cl` (sin `www`) también llegue al sitio, redirige el apex a `https://www.heliox.cl` o agrega `heliox.cl` como dominio personalizado.
+- **Dominio propio (`www.heliox.cl`):** ya está agregado en Cloudflare Pages → proyecto `heliox` → **Dominios personalizados**, y `SITE_URL` vale `https://www.heliox.cl`. En Cloudflare ya existen el CNAME de `www` y la redirección 301 de `heliox.cl` a `www.heliox.cl`. **Falta un solo paso:** delegar `heliox.cl` a Cloudflare cambiando sus servidores de nombres en NIC Chile a `lara.ns.cloudflare.com` y `rodney.ns.cloudflare.com` (ver detalle en "Datos del proyecto").
 
 ## Antes de empezar
 
@@ -126,6 +131,7 @@ Edita `.env` y pega tus datos reales (sin comillas, sin espacios alrededor del `
 ```env
 VITE_SUPABASE_URL=https://xxxxxxxxxxxx.supabase.co
 VITE_SUPABASE_ANON_KEY=eyJhbGciOi...o-sb_publishable_...
+SITE_URL=https://www.heliox.cl
 ```
 
 El archivo `.env` está en `.gitignore`: no se sube a GitHub. En este equipo `.env` ya existe con los datos del proyecto `mnfkxqjgwfdpsuiuruut`.
@@ -155,7 +161,7 @@ npm run preview
 
 ## 3. Publicar en Cloudflare Pages
 
-> **Estado actual:** el repositorio `prozaso/heliox` ya está conectado al proyecto `portafolio` de Cloudflare Pages (rama `main`, comando `npm run build`, salida `dist`) con las variables `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` y `SITE_URL=https://www.heliox.cl`. Cada push a `main` publica solo (https://portafolio-9q9.pages.dev/). El dominio personalizado `www.heliox.cl` ya está agregado al proyecto; solo falta crear el registro DNS `CNAME` `www` → `portafolio-9q9.pages.dev` en el proveedor del dominio.
+> **Estado actual:** el repositorio `prozaso/heliox` ya está conectado al proyecto `heliox` de Cloudflare Pages (rama `main`, comando `npm run build`, salida `dist`, hostname histórico `portafolio-9q9.pages.dev`) con las variables `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` y `SITE_URL=https://www.heliox.cl`. Cada push a `main` publica solo en https://portafolio-9q9.pages.dev/. El dominio personalizado `www.heliox.cl` ya está agregado al proyecto; en Cloudflare ya están creados el CNAME de `www` y la redirección desde `heliox.cl`. Solo falta cambiar los nameservers de `heliox.cl` en NIC Chile a `lara.ns.cloudflare.com` y `rodney.ns.cloudflare.com`.
 
 Pasos para recrearlo desde cero o en otra cuenta:
 
@@ -174,7 +180,7 @@ Pasos para recrearlo desde cero o en otra cuenta:
    - `VITE_SUPABASE_ANON_KEY` = tu anon/publishable key
    - `SITE_URL` = `https://www.heliox.cl`
 5. Pulsa **Guardar e implementar** y espera a que la implementación termine (1–2 minutos).
-6. En **Dominios personalizados** agrega `www.heliox.cl` y, en el proveedor DNS de `heliox.cl`, crea el registro `CNAME` con nombre `www` y destino la URL `.pages.dev` del proyecto (hoy `portafolio-9q9.pages.dev`). Luego pulsa **Revisa los registros DNS** en Cloudflare Pages.
+6. En **Dominios personalizados** agrega `www.heliox.cl`. Luego apunta el DNS a Cloudflare Pages: la forma recomendada es crear la zona `heliox.cl` en Cloudflare y delegar el dominio desde NIC Chile cambiando sus servidores de nombres a los dos que asigne Cloudflare (hoy `lara.ns.cloudflare.com` y `rodney.ns.cloudflare.com`), con un `CNAME` `www` → `<proyecto>.pages.dev` y una regla de redirección 301 de `heliox.cl` a `www.heliox.cl`. También funciona un `CNAME` `www` → `<proyecto>.pages.dev` creado directamente en el proveedor DNS. Después pulsa **Revisa los registros DNS** en Cloudflare Pages.
 
 El archivo `public/_redirects` ya está incluido para que `/admin` funcione también al entrar directo o recargar la página en Cloudflare Pages. No lo borres.
 
@@ -206,7 +212,7 @@ neutro ("Estamos actualizando nuestra galería.") en vez de un error.
 ## Mantenimiento
 
 - **Dominio `www.heliox.cl`:** la variable de entorno `SITE_URL` en Cloudflare Pages vale `https://www.heliox.cl` (y es también el valor por defecto en `vite.config.js`), así que `og:image`, `og:url` y `canonical` de `index.html` apuntan solos a ese dominio. Si algún día cambias de dominio, actualiza `SITE_URL` en Cloudflare Pages y vuelve a desplegar.
-- **DNS de `heliox.cl`:** en el proveedor DNS del dominio crea `CNAME` `www` → `portafolio-9q9.pages.dev`. Para el dominio raíz (`heliox.cl`), configura una redirección 301 a `https://www.heliox.cl` (o agrégalo como dominio personalizado en Cloudflare Pages).
+- **DNS de `heliox.cl`:** la zona `heliox.cl` está en Cloudflare con nameservers `lara.ns.cloudflare.com` y `rodney.ns.cloudflare.com`. Falta delegarla en NIC Chile (cuenta del titular) cambiando los servidores de nombre por esos dos. Una vez activa la zona, Cloudflare sirve `www.heliox.cl` mediante el `CNAME` `www` → `portafolio-9q9.pages.dev` y redirige `heliox.cl` → `https://www.heliox.cl` con una regla 301. Si alguna vez cambias el hostname `.pages.dev` o el dominio, actualiza el `CNAME` y la regla de redirección en la zona `heliox.cl`.
 - **Vista previa al compartir (WhatsApp, redes):** usa `public/og-image.png` (1200×630). Si la cambias, WhatsApp puede seguir mostrando la anterior unos días por su caché.
 - **WhatsApp:** en `src/config.js` completa `whatsapp` con el número y el código de país, sin "+" ni espacios (por ejemplo `'56912345678'`). Mientras esté vacío, el botón no se muestra.
 - **Cabeceras de seguridad y caché:** `public/_headers` (Cloudflare Pages). El panel `/admin` lleva `noindex`.
