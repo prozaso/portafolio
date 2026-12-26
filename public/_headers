@@ -1,4 +1,20 @@
 # Cloudflare Pages: cabeceras HTTP personalizadas.
+
+# Seguridad básica para todas las páginas.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+
+# Los archivos de /assets llevan un hash en el nombre: pueden guardarse en caché por un año.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Ícono del sitio: caché de un día (si lo cambias, se actualiza en un día como máximo).
+/favicon.svg
+  Cache-Control: public, max-age=86400
+
 # El panel de administración no debe indexarse en buscadores.
 /admin
   X-Robots-Tag: noindex, nofollow

@@ -1,14 +1,18 @@
 import { useEffect, useState } from 'react'
-import { supabase, configured, compressImage } from '../lib/supabase'
-import { getProjectImages } from '../lib/images'
+import { supabase, configured } from '../lib/supabase'
+import { getProjectImages, imageStoragePaths, buildImageVariants } from '../lib/images'
+import { safeHttpUrl } from '../lib/url'
+import useNoIndex from '../lib/useNoIndex'
+import ThemeToggle from '../components/ThemeToggle'
+import Logo from '../components/Logo'
 import { BUCKET } from '../config'
 
 const field =
-  'mt-1 w-full border border-line bg-white px-3 py-2 text-base focus:border-accent focus:outline-none'
+  'mt-1 w-full border border-line bg-card px-3 py-2 text-base focus:border-copper-fg focus:outline-none'
 const primary =
-  'bg-ink px-4 py-2 text-sm font-semibold text-white hover:bg-accent disabled:opacity-50'
+  'bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:bg-primary-hover disabled:opacity-50'
 const removeBtn =
-  'absolute right-1 top-1 border border-line bg-white/90 px-2 py-0.5 text-xs font-medium text-red-600 hover:bg-white'
+  'absolute right-1 top-1 border border-line bg-card/90 px-2 py-0.5 text-xs font-medium text-danger hover:bg-card'
 
 export default function Admin() {
   const [session, setSession] = useState(undefined)
@@ -21,16 +25,10 @@ export default function Admin() {
   }, [])
 
   // El panel no debe aparecer en buscadores (refuerza la cabecera X-Robots-Tag de public/_headers).
-  useEffect(() => {
-    const meta = document.createElement('meta')
-    meta.name = 'robots'
-    meta.content = 'noindex, nofollow'
-    document.head.appendChild(meta)
-    return () => meta.remove()
-  }, [])
+  useNoIndex()
 
   if (!configured)
-    return <Shell><p className="text-red-600">Falta conectar Supabase. Revisa el archivo .env (ver README).</p></Shell>
+    return <Shell><p className="text-danger">Falta conectar Supabase. Revisa el archivo .env (ver README).</p></Shell>
   if (session === undefined) return <Shell><p className="text-muted">Cargando…</p></Shell>
   return <Shell signedIn={!!session}>{session ? <Dashboard /> : <Login />}</Shell>
 }
@@ -39,15 +37,32 @@ function Shell({ children, signedIn }) {
   return (
     <div className="mx-auto max-w-3xl px-5 py-8 sm:px-8">
       <header className="mb-10 flex items-center justify-between border-b border-line pb-4">
-        <a href="/" className="flex items-center gap-2 text-sm text-muted hover:text-ink">
-          <img src="/logo-icon.png" alt="" width="32" height="32" className="h-8 w-8" />
-          ← Volver a la web
+        <a href="/" aria-label="Volver a la web" className="flex items-center gap-4 text-sm text-muted hover:text-ink">
+          <Logo className="text-[1.05rem]" />
+          <span className="hidden items-center gap-1 sm:inline-flex">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="h-4 w-4"
+              aria-hidden="true"
+            >
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+            Volver a la web
+          </span>
         </a>
-        {signedIn && (
-          <button onClick={() => supabase.auth.signOut()} className="text-sm text-muted hover:text-ink">
-            Cerrar sesión
-          </button>
-        )}
+        <div className="flex items-center gap-3">
+          <ThemeToggle />
+          {signedIn && (
+            <button onClick={() => supabase.auth.signOut()} className="text-sm text-muted hover:text-ink">
+              Cerrar sesión
+            </button>
+          )}
+        </div>
       </header>
       {children}
     </div>
@@ -80,7 +95,7 @@ function Login() {
         Contraseña
         <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className={field} autoComplete="current-password" />
       </label>
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-danger">{error}</p>}
       <button disabled={busy} className={primary}>{busy ? 'Ingresando…' : 'Ingresar'}</button>
     </form>
   )
@@ -170,38 +185,56 @@ function Dashboard() {
     try {
       if (totalImages === 0) throw new Error('Agrega al menos una imagen del proyecto.')
 
+      // Enlace opcional: solo se aceptan direcciones http/https.
+      const rawLink = form.link.trim()
+      const link = rawLink ? safeHttpUrl(rawLink) : null
+      if (rawLink && !link) throw new Error('El enlace debe comenzar con http:// o https://')
+
+      // Sube un archivo a Storage. Los nombres son únicos (UUID), así que el navegador
+      // puede guardarlos en caché por un año.
+      const upload = async (variant, name) => {
+        const path = `${name}.${variant.ext}`
+        const { error: uploadError } = await supabase.storage
+          .from(BUCKET)
+          .upload(path, variant.blob, { contentType: variant.type, cacheControl: '31536000' })
+        if (uploadError) throw new Error('No se pudo subir una de las imágenes.')
+        uploadedPaths.push(path)
+        return { path, url: supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl }
+      }
+
       const newImages = []
       for (const item of pending) {
-        const blob = await compressImage(item.file)
-        const path = `${crypto.randomUUID()}.webp`
-        const up = await supabase.storage.from(BUCKET).upload(path, blob, { contentType: 'image/webp' })
-        if (up.error) throw new Error('No se pudo subir una de las imágenes.')
-        uploadedPaths.push(path)
-        const image_url = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl
-        newImages.push({ path, url: image_url })
+        const { full, thumb } = await buildImageVariants(item.file)
+        const id = crypto.randomUUID()
+        const main = await upload(full, id)
+        const image = { ...main, w: full.width, h: full.height }
+        if (thumb) {
+          const small = await upload(thumb, `${id}-w${thumb.width}`)
+          Object.assign(image, { thumb_path: small.path, thumb_url: small.url, tw: thumb.width })
+        }
+        newImages.push(image)
       }
 
       const images = [...existingImages, ...newImages]
       const row = {
         title: form.title.trim(),
         description: form.description.trim() || null,
-        link: form.link.trim() || null,
+        link,
         images,
         // Compatibilidad: se mantiene la primera imagen también en las columnas antiguas.
         image_path: images[0]?.path ?? null,
         image_url: images[0]?.url ?? null,
       }
+      // .select('id') permite detectar que las políticas RLS rechazaron la escritura sin dar error.
       const res = editing
-        ? await supabase.from('projects').update(row).eq('id', editing.id)
-        : await supabase.from('projects').insert(row)
-      if (res.error) throw new Error('No se pudo guardar. ¿Tu sesión sigue activa?')
+        ? await supabase.from('projects').update(row).eq('id', editing.id).select('id')
+        : await supabase.from('projects').insert(row).select('id')
+      if (res.error || !res.data?.length) throw new Error('No se pudo guardar. ¿Tu sesión sigue activa?')
 
       // Borra del storage las imágenes que se quitaron durante la edición.
       if (editing) {
-        const keptPaths = new Set(existingImages.map((img) => img.path).filter(Boolean))
-        const removedPaths = getProjectImages(editing)
-          .map((img) => img.path)
-          .filter((path) => path && !keptPaths.has(path))
+        const keptPaths = new Set(imageStoragePaths(existingImages))
+        const removedPaths = imageStoragePaths(getProjectImages(editing)).filter((path) => !keptPaths.has(path))
         if (removedPaths.length) await supabase.storage.from(BUCKET).remove(removedPaths)
       }
 
@@ -220,7 +253,7 @@ function Dashboard() {
     if (!window.confirm(`¿Eliminar "${p.title}"? No se puede deshacer.`)) return
     setError('')
     setMsg('')
-    const paths = getProjectImages(p).map((img) => img.path).filter(Boolean)
+    const paths = imageStoragePaths(getProjectImages(p))
 
     // 1) Primero la fila: si esto falla, el proyecto queda intacto con todas sus imágenes.
     //    .select() devuelve las filas borradas: vacío significa que las políticas RLS no lo permitieron.
@@ -268,7 +301,7 @@ function Dashboard() {
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {existingImages.map((img, i) => (
                 <li key={img.path ?? `${img.url}-${i}`} className="relative border border-line">
-                  <img src={img.url} alt="" className="aspect-[4/3] w-full bg-line object-cover" />
+                  <img src={img.thumb_url ?? img.url} alt="" className="aspect-[4/3] w-full bg-line object-cover" />
                   <button
                     type="button"
                     onClick={() => removeExisting(i)}
@@ -292,7 +325,7 @@ function Dashboard() {
                   >
                     Quitar
                   </button>
-                  <span className="absolute bottom-1 left-1 bg-white/90 px-1.5 py-0.5 text-xs text-muted">Nueva</span>
+                  <span className="absolute bottom-1 left-1 bg-card/90 px-1.5 py-0.5 text-xs text-muted">Nueva</span>
                 </li>
               ))}
             </ul>
@@ -307,8 +340,8 @@ function Dashboard() {
           )}
         </fieldset>
 
-        {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
-        {msg && <p className="text-sm text-green-700" role="status">{msg}</p>}
+        {error && <p className="text-sm text-danger" role="alert">{error}</p>}
+        {msg && <p className="text-sm text-success" role="status">{msg}</p>}
 
         <div className="flex gap-3">
           <button disabled={busy} className={primary}>
@@ -330,13 +363,13 @@ function Dashboard() {
             const imgs = getProjectImages(p)
             return (
               <li key={p.id} className="flex items-center gap-4 py-3">
-                {imgs[0] && <img src={imgs[0].url} alt="" className="h-14 w-20 bg-line object-cover" />}
+                {imgs[0] && <img src={imgs[0].thumb_url ?? imgs[0].url} alt="" className="h-14 w-20 bg-line object-cover" />}
                 <span className="flex-1 font-medium">
                   {p.title}
                   {imgs.length > 1 && <span className="ml-2 text-xs font-normal text-muted">{imgs.length} imágenes</span>}
                 </span>
-                <button onClick={() => startEdit(p)} className="text-sm text-accent hover:underline">Editar</button>
-                <button onClick={() => remove(p)} className="text-sm text-red-600 hover:underline">Eliminar</button>
+                <button onClick={() => startEdit(p)} className="text-sm text-copper-fg hover:underline">Editar</button>
+                <button onClick={() => remove(p)} className="text-sm text-danger hover:underline">Eliminar</button>
               </li>
             )
           })}

@@ -1,45 +1,47 @@
 // Edita estos textos: es todo lo que necesitas cambiar para personalizar la página.
 export const site = {
-  name: 'Raíz Solar',
-  slogan: 'Un futuro sustentable',
-  title: 'Instalación y mantención de paneles solares',
-  bio: 'Diseñamos e instalamos sistemas de energía solar para hogares y empresas. Nos encargamos de todo —evaluación, instalación, mantención y monitoreo— para que empieces a ahorrar desde el primer día.',
+  name: 'Heliox',
+  slogan: 'Energía · Ingeniería · Electromovilidad',
+  tagline: 'Soluciones energéticas para un futuro sostenible',
+  title: 'Energía, ingeniería y electromovilidad',
+  bio: 'Diseñamos y ejecutamos proyectos de energía solar, electromovilidad e ingeniería para hogares y empresas, con innovación, compromiso y una mirada puesta en la energía sostenible.',
+  values: ['Innovación', 'Compromiso', 'Energía sostenible'],
+  // Correo de contacto que se muestra en la web. Cámbialo por el correo de Heliox.
   email: 'p.rozas.omar@gmail.com',
+  // WhatsApp (opcional): número con código de país, sin "+" ni espacios. Ejemplo: '56912345678'.
+  // Mientras esté vacío, el botón de WhatsApp no se muestra.
+  whatsapp: '',
+  whatsappMessage: 'Hola, quiero cotizar un proyecto con Heliox.',
   links: [
     // { label: 'Instagram', url: 'https://instagram.com/tuusuario' },
     // { label: 'LinkedIn', url: 'https://linkedin.com/in/tuusuario' },
   ],
+  // Servicios (cuatro áreas de la marca). Íconos disponibles: 'solar', 'ev', 'engineering', 'clean'.
   services: [
     {
-      icon: 'install',
-      title: 'Instalación de paneles solares',
+      icon: 'solar',
+      title: 'Solar',
       description:
-        'Proyectos residenciales y comerciales llave en mano: estructura, cableado, inversor y puesta en marcha con estándares de seguridad.',
+        'Diseño, instalación y mantención de sistemas fotovoltaicos para hogares y empresas, con monitoreo de su rendimiento.',
     },
     {
-      icon: 'design',
-      title: 'Diseño y dimensionamiento',
+      icon: 'ev',
+      title: 'Electromovilidad',
       description:
-        'Evaluamos tu consumo y tu cubierta para proponer el sistema que mejor se adapta a tu espacio, presupuesto y objetivos de ahorro.',
+        'Soluciones de carga para vehículos eléctricos en hogares, edificios y flotas, integradas a tu instalación eléctrica.',
     },
     {
-      icon: 'maintenance',
-      title: 'Mantención y limpieza',
+      icon: 'engineering',
+      title: 'Ingeniería',
       description:
-        'Limpieza periódica, revisión de conexiones y comprobación de rendimiento para que tus paneles produzcan al máximo todo el año.',
+        'Estudios, diseño y gestión técnica de proyectos energéticos, desde la factibilidad hasta la puesta en marcha.',
     },
     {
-      icon: 'monitoring',
-      title: 'Monitoreo y optimización',
+      icon: 'clean',
+      title: 'Energía limpia',
       description:
-        'Seguimiento de la producción de tu sistema y recomendaciones para detectar pérdidas y mejorar el desempeño de tu instalación.',
+        'Soluciones renovables y de eficiencia energética para reducir tus costos y tu huella de carbono.',
     },
-  ],
-  process: [
-    { title: 'Evaluación', description: 'Revisamos tu consumo, ubicación y espacio disponible.' },
-    { title: 'Propuesta', description: 'Diseñamos una solución a medida con estimación de ahorro.' },
-    { title: 'Instalación', description: 'Montaje profesional, pruebas y puesta en marcha.' },
-    { title: 'Seguimiento', description: 'Mantención y monitoreo para un rendimiento duradero.' },
   ],
 }
 

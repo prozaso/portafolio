@@ -1,0 +1,7 @@
+name = "heliox-keepalive"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+# Lunes y jueves a las 14:00 UTC. Basta con una vez por semana; dos da margen si una falla.
+[triggers]
+crons = ["0 14 * * 1,4"]

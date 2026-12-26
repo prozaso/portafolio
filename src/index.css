@@ -1,20 +1,51 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
-  --color-ink: #17211e;
-  --color-muted: #5b6b66;
-  --color-line: #e2e8e5;
-  --color-accent: #0b7a68; /* contraste ≈ 5:1 sobre blanco (antes #0f8f7a, ≈ 4:1: no cumplía WCAG AA) */
-  --color-sun: #f5a623;
-  --color-leaf: #3a9d4f;
-  --color-night: #0c1f1a;
+  --font-sans: "Montserrat", ui-sans-serif, system-ui, sans-serif;
+
+  /* Colores que cambian entre modo claro y oscuro (los del modo oscuro están más abajo). */
+  --color-surface: #ffffff; /* fondo de la página */
+  --color-card: #ffffff; /* tarjetas */
+  --color-soft: #f2f5f6; /* fondo alternativo suave */
+  --color-ink: #123342; /* texto principal: Azul Petróleo */
+  --color-muted: #4f626b; /* texto secundario (Gris Técnico oscurecido: ≈ 6:1 sobre blanco) */
+  --color-line: #dce3e6; /* bordes y separadores */
+  --color-copper-fg: #a65d1c; /* cobre para TEXTO sobre el fondo de la página (≈ 5:1 sobre blanco) */
+  --color-primary: #123342; /* botones principales */
+  --color-primary-hover: #0b2230;
+  --color-on-primary: #ffffff; /* texto sobre botones principales */
+  --color-danger: #c62828;
+  --color-success: #15803d;
+
+  /* Paleta de marca (igual en ambos modos). */
+  --color-night: #123342; /* Azul Petróleo: hero, contacto y pie de página */
+  --color-copper: #d98b42; /* Cobre */
+  --color-copper-hover: #e6a05f;
+  --color-leaf: #5e8f6b; /* Verde Natural */
+  --color-steel: #82949a; /* Gris Técnico */
 }
 
+/* Modo claro: "only light" evita que el modo oscuro forzado del navegador (Brave/Chrome)
+   invierta por su cuenta los colores diseñados a mano. */
 :root {
-  /* La web tiene secciones claras y oscuras diseñadas a mano: evita que el
-     modo oscuro forzado del navegador (Brave/Chrome) invierta los colores. */
   color-scheme: only light;
+}
+
+/* Modo oscuro (se activa con el botón de la barra superior; ver src/lib/theme.js). */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-surface: #0a1820;
+  --color-card: #102733;
+  --color-soft: #0d202b;
+  --color-ink: #e8f0f2;
+  --color-muted: #9fb2b9;
+  --color-line: #20404e;
+  --color-copper-fg: #e5a064;
+  --color-primary: #d98b42;
+  --color-primary-hover: #e6a05f;
+  --color-on-primary: #123342;
+  --color-danger: #f87171;
+  --color-success: #4ade80;
 }
 
 html {
@@ -31,10 +62,79 @@ html {
 body {
   font-family: var(--font-sans);
   color: var(--color-ink);
-  background: #fff;
+  background: var(--color-surface);
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--color-copper-fg);
   outline-offset: 2px;
+}
+
+/* ---------- Logo Heliox (ver src/components/Logo.jsx) ---------- */
+/* El tamaño se controla con font-size en el contenedor: todo se mide en "em". */
+.logo {
+  --logo-ink: #123342;
+  --logo-bar-a: #0e3b3e;
+  --logo-bar-b: #1f4a41;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  line-height: 1;
+  font-family: var(--font-sans);
+}
+
+/* Versión para fondos oscuros: modo oscuro de la página o `reverse` (hero, pie, 404). */
+:root[data-theme='dark'] .logo,
+.logo.logo-reverse {
+  --logo-ink: #ffffff;
+  --logo-bar-a: #ffffff;
+  --logo-bar-b: #a8d5b5;
+}
+
+.logo-mark {
+  height: 1.38em;
+  width: auto;
+  flex: none;
+}
+.logo-bar-a {
+  fill: var(--logo-bar-a);
+}
+.logo-bar-b {
+  fill: var(--logo-bar-b);
+}
+
+.logo-text {
+  display: flex;
+  flex-direction: column;
+}
+.logo-word {
+  font-weight: 800;
+  letter-spacing: 0.045em;
+  color: var(--logo-ink);
+}
+/* La X lleva la mitad izquierda en cobre y la derecha en el color del texto. */
+.logo-x {
+  background: linear-gradient(90deg, #d98b42 0 50%, var(--logo-ink) 50% 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.logo-divider {
+  align-self: stretch;
+  width: 0.04em;
+  min-width: 2px;
+  margin: 0 0.3em;
+  background: var(--logo-ink);
+}
+.logo-tag {
+  margin-top: 0.55em;
+  font-size: 0.2em;
+  font-weight: 600;
+  letter-spacing: 0.17em;
+  white-space: nowrap;
+  color: var(--logo-ink);
+}
+.logo-tag i {
+  font-style: normal;
+  color: #d98b42;
 }

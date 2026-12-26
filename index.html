@@ -3,36 +3,71 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0c1f1a" />
+    <meta name="theme-color" content="#123342" />
     <meta name="color-scheme" content="only light" />
+    <!-- Fija el tema (claro/oscuro) antes de que la página se dibuje, para evitar un destello del tema equivocado.
+         Usa la elección guardada por la persona y, si no hay, el modo del sistema (ver src/lib/theme.js). -->
+    <script>
+      (function () {
+        var dark = false;
+        try {
+          var saved = localStorage.getItem('theme');
+          dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+        } catch (e) {}
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        document.querySelector('meta[name="color-scheme"]').content = dark ? 'dark' : 'only light';
+      })();
+    </script>
     <meta
       name="description"
-      content="Raíz Solar: instalación, mantención, diseño y monitoreo de paneles solares para hogares y empresas. Un futuro sustentable."
+      content="Heliox: soluciones energéticas para un futuro sostenible. Energía solar, electromovilidad, ingeniería y energía limpia para hogares y empresas."
     />
-    <title>Raíz Solar | Paneles solares, instalación y mantención</title>
+    <title>Heliox | Energía, ingeniería y electromovilidad</title>
+    <link rel="canonical" href="__SITE_URL__/" />
 
     <!-- Vista previa al compartir en WhatsApp, Instagram, Facebook, LinkedIn, etc. -->
-    <!-- IMPORTANTE: og:image exige URL absoluta. Cuando conectes tu dominio .cl, cambia el dominio de la línea og:image. -->
+    <!-- __SITE_URL__ lo reemplaza vite.config.js (variable SITE_URL; por defecto, la dirección .pages.dev). -->
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="es_CL" />
-    <meta property="og:site_name" content="Raíz Solar" />
-    <meta property="og:title" content="Raíz Solar | Paneles solares, instalación y mantención" />
+    <meta property="og:site_name" content="Heliox" />
+    <meta property="og:title" content="Heliox | Energía, ingeniería y electromovilidad" />
     <meta
       property="og:description"
-      content="Instalación, mantención, diseño y monitoreo de paneles solares para hogares y empresas. Un futuro sustentable."
+      content="Soluciones energéticas para un futuro sostenible: energía solar, electromovilidad e ingeniería para hogares y empresas."
     />
-    <meta property="og:image" content="https://portafolio-9q9.pages.dev/og-image.png" />
+    <meta property="og:url" content="__SITE_URL__/" />
+    <meta property="og:image" content="__SITE_URL__/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Raíz Solar — Un futuro sustentable" />
+    <meta property="og:image:alt" content="Heliox — Soluciones energéticas para un futuro sostenible" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="icon" type="image/png" href="/logo-icon.png" />
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <!-- Fuente (Montserrat): se carga sin bloquear el renderizado, con respaldo si JavaScript está desactivado. -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link
+      rel="preload"
+      as="style"
+      href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap"
+      onload="this.onload=null;this.rel='stylesheet'"
+    />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap"
+      />
+    </noscript>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <p style="font-family: sans-serif; padding: 2rem; text-align: center">
+        Heliox — soluciones energéticas para un futuro sostenible. Activa JavaScript para ver el sitio completo.
+      </p>
+    </noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
