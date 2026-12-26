@@ -51,7 +51,7 @@ React + Vite + Tailwind CSS + Three.js (escena 3D) + Supabase. Se publica gratis
 - **Modo claro/oscuro seleccionable** con un botón en la barra superior (y en `/admin`). La primera vez sigue el modo del sistema y después recuerda la elección; un script en `index.html` evita el destello del tema equivocado. En modo claro la web declara `color-scheme: only light` para que Brave/Chrome no inviertan por su cuenta los colores diseñados a mano.
 - Panel `/admin`: crear, editar y eliminar proyectos; cada proyecto exige **mínimo 1 imagen y no tiene límite máximo** (se pueden seleccionar varias a la vez y agregar más tandas; se comprimen a WebP y se generan versión completa de 1600 px + miniatura de 800 px; se pueden quitar antes de guardar y las eliminadas se borran de Storage). En la web pública se muestran como carrusel con flechas, contador y puntos (los puntos se ocultan si hay más de 8 imágenes).
 - Página 404 propia con `noindex`, `public/robots.txt`, cabeceras de seguridad y caché en `public/_headers` y `public/_redirects` para que `/admin` funcione al entrar directo o recargar en producción.
-- `keepalive/` incluye el Worker `heliox-keepalive` para evitar que Supabase pause el proyecto por inactividad.
+- `keepalive/` incluye el Worker `heliox-keepalive`, ya desplegado en Cloudflare (`https://heliox-keepalive.p-rozas-omar.workers.dev`, cuenta `9cf47becfe4d02bfcb07b27b89317e01`) con sus secretos `SUPABASE_URL` y `SUPABASE_ANON_KEY` cargados y el cron `0 14 * * 1,4` (lunes y jueves 14:00 UTC) activo, para evitar que Supabase pause el proyecto por inactividad. Prueba local del handler programado: `Ping a Supabase correcto (200).`
 - Probado en local: build de producción, portada, escena 3D con movimiento según el mouse, proyectos desde Supabase, `/admin` y diseño móvil.
 
 **Cómo actualizar**
@@ -206,10 +206,10 @@ Los proyectos que publiques desde `/admin` se guardan en Supabase: no necesitas 
 ## Importante: el plan gratuito de Supabase pausa proyectos inactivos
 
 Si el proyecto no recibe actividad durante ~7 días, Supabase lo pausa y el portafolio deja de cargar
-hasta que lo reactives a mano desde el dashboard (**Restore**). Para evitarlo, la carpeta `keepalive/`
-contiene un Worker de Cloudflare (gratis) que consulta la base de datos los lunes y jueves: instálalo
-una vez siguiendo `keepalive/README.md`. Mientras tanto, si Supabase falla, los visitantes ven un texto
-neutro ("Estamos actualizando nuestra galería.") en vez de un error.
+hasta que lo reactives a mano desde el dashboard (**Restore**). Para evitarlo ya está desplegado el Worker
+`heliox-keepalive` (gratis) en la cuenta de Cloudflare, que consulta la base de datos los lunes y jueves
+a las 14:00 UTC (`0 14 * * 1,4`); los detalles para reinstalarlo o revisarlo están en `keepalive/README.md`.
+Si Supabase falla, los visitantes ven un texto neutro ("Estamos actualizando nuestra galería.") en vez de un error.
 
 ## Mantenimiento
 
