@@ -24,7 +24,7 @@ React + Vite + Tailwind CSS + Three.js (escena 3D) + Supabase. Se publica gratis
 | Build command (Cloudflare) | `npm run build` |
 | Output directory (Cloudflare) | `dist` |
 | Variables en Cloudflare Pages | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (publishable/anon) y `SITE_URL=https://www.heliox.cl` |
-| Proyecto Supabase | Raiz Solar |
+| Proyecto Supabase | `Heliox` (renombrado desde `Raiz Solar`) |
 | Project ref / URL | `mnfkxqjgwfdpsuiuruut` · https://mnfkxqjgwfdpsuiuruut.supabase.co |
 | Correo administrador | definido en `public.is_admin()` (`supabase/schema.sql`) |
 | Tabla | `public.projects` (RLS activo; `anon` solo lee, `authenticated` lee/escribe; columna `images` jsonb para varias imágenes) |
@@ -35,6 +35,7 @@ React + Vite + Tailwind CSS + Three.js (escena 3D) + Supabase. Se publica gratis
 
 **Qué ya está hecho y verificado**
 
+- Proyecto de Supabase renombrado de `Raiz Solar` a `Heliox` (mismo Project ref `mnfkxqjgwfdpsuiuruut`).
 - Usuario administrador creado en Supabase y registro público desactivado (**Allow new users to sign up** apagado).
 - `supabase/schema.sql` ejecutado: tabla, columna `images` (con migración de proyectos antiguos), permisos (`grant`), políticas RLS, bucket y políticas de Storage.
 - Repositorio GitHub renombrado a `prozaso/heliox` (antes `prozaso/portafolio`), con descripción, sitio web (`https://www.heliox.cl`) y temas actualizados; conectado a Cloudflare Pages con despliegue automático en cada push a `main`.
